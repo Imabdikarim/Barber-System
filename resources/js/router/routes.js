@@ -1,6 +1,8 @@
 import Login from '../views/auth/Login.vue';
 import AdminLayout from '../Layout/AdminLayout.vue';
-import Dashboard from '../views/Dashboard.vue'; 
+import Dashboard from '../views/Dashboard.vue';
+import PlannedSection from '../views/PlannedSection.vue';
+import { adminSections } from '../helpers/adminSections.js';
 import Account from '../views/Account.vue';
 
 export default [
@@ -16,7 +18,14 @@ export default [
                 name: 'admin.dashboard',
                 component: Dashboard,
                 meta: { title: 'Overview' },
-            }, 
+            },
+            ...adminSections.map((section) => ({
+                path: section.path,
+                name: section.name,
+                component: PlannedSection,
+                props: { section },
+                meta: { title: section.label },
+            })),
             {
                 path: 'account',
                 name: 'admin.account',

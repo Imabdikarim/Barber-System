@@ -7,6 +7,10 @@ import Topbar from './Topbar.vue';
 const navigation = ref(null);
 const { adminName, csrfToken, logoutUrl } = document.getElementById('app').dataset;
 
+function openNavigation() {
+    navigation.value?.showModal();
+}
+
 function closeNavigation() {
     navigation.value?.close();
 }
@@ -26,7 +30,7 @@ function closeNavigation() {
 
         <div class="ma-workspace">
             <Topbar :admin-name="adminName" :csrf-token="csrfToken" :logout-url="logoutUrl"
-                    @open-navigation="navigation.showModal()" />
+                    @open-navigation="openNavigation" />
             <main id="admin-main" class="ma-main" tabindex="-1">
                 <RouterView />
             </main>

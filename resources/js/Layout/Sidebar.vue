@@ -1,5 +1,6 @@
 <script setup>
 import { RouterLink } from 'vue-router';
+import { adminSections } from "../helpers/adminSections.js";
 import AdminIcon from '../components/AdminIcon.vue';
 import BrandMark from '../components/BrandMark.vue';
 
@@ -7,7 +8,8 @@ defineEmits(['navigate', 'close']);
 defineProps({ compact: Boolean });
 
 const workspaceLinks = [
-    { name: 'admin.dashboard', label: 'Overview', icon: 'overview' }, 
+    { name: 'admin.dashboard', label: 'Overview', icon: 'overview' },
+    ...adminSections,
 ];
 </script>
 
@@ -22,18 +24,12 @@ const workspaceLinks = [
         </div>
 
         <nav class="ma-sidebar-nav" aria-label="Admin navigation">
-            <p class="ma-nav-label">Workspace</p>
             <RouterLink v-for="link in workspaceLinks" :key="link.name" :to="{ name: link.name }"
                         class="ma-nav-link" @click="$emit('navigate')">
                 <AdminIcon :name="link.icon" />
                 {{ link.label }}
             </RouterLink>
 
-            <p class="ma-nav-label ma-nav-section">Account</p>
-            <RouterLink :to="{ name: 'admin.account' }" class="ma-nav-link" @click="$emit('navigate')">
-                <AdminIcon name="account" />
-                My account
-            </RouterLink>
         </nav>
     </div>
 </template>
