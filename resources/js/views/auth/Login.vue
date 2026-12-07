@@ -24,7 +24,7 @@ const showPassword = ref(false);
                 <BrandMark />
                 <div class="ma-auth-heading">
                     <h1>Sign in</h1>
-                    <p>Use your admin account to access Munaasab.</p>
+                    <p>Use your admin account to access Barber.</p>
                 </div>
 
                 <form class="ma-login-form" method="POST" :action="loginUrl">
