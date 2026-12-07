@@ -1,7 +1,8 @@
 <script setup>
 import { ref } from 'vue';
-import AdminIcon from '../../components/admin/AdminIcon.vue';
-import BrandMark from '../../components/admin/BrandMark.vue';
+import AdminIcon from "../../components/AdminIcon.vue";
+
+import BrandMark from  "../../components/BrandMark.vue";
 
 const { loginUrl, csrfToken, loginError, oldEmail } = document.getElementById('app').dataset;
 const email = ref(oldEmail || '');

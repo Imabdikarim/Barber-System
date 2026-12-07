@@ -1,21 +1,8 @@
 <script setup>
 import { RouterLink } from 'vue-router';
-import AdminIcon from '../../components/admin/AdminIcon.vue';
+import AdminIcon from "../components/AdminIcon.vue";
 
-const sections = [
-    {
-        route: 'admin.projects',
-        title: 'Projects',
-        description: 'Drafts, reviews, and published work.',
-        icon: 'projects',
-    },
-    {
-        route: 'admin.account',
-        title: 'My account',
-        description: 'View the account you’re signed in with.',
-        icon: 'account',
-    },
-];
+ 
 
 const { adminName } = document.getElementById('app').dataset;
 </script>
@@ -26,9 +13,7 @@ const { adminName } = document.getElementById('app').dataset;
             <div>
                 <h1 id="overview-title">Welcome back, {{ adminName }}.</h1>
             </div>
-            <RouterLink class="ma-primary-button ma-welcome-link" :to="{ name: 'admin.projects' }">
-                View Projects <AdminIcon name="arrow" :size="18" />
-            </RouterLink>
+          
         </div>
 
         <h2 class="ma-section-title">Workspace</h2>

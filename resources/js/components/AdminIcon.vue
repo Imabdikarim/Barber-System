@@ -5,8 +5,7 @@ defineProps({
 });
 
 const paths = {
-    overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
-    projects: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z', 
     account: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2',
     logout: 'M10 17l5-5-5-5 M7 12h8 M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5',
     arrow: 'M4 12h15 M13 6l6 6-6 6',

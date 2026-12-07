@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import AdminIcon from './AdminIcon.vue';
+import AdminIcon from '../components/AdminIcon.vue';
 
 const props = defineProps({
     adminName: { type: String, required: true },

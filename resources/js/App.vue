@@ -1,6 +1,6 @@
 <script setup>
 import { RouterView } from 'vue-router';
-import '../css/barber-admin.css';
+import '../css/app.css';
 </script>
 
 <template>

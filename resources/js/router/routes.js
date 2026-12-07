@@ -1,8 +1,7 @@
 import Login from '../views/auth/Login.vue';
-import AdminLayout from '../components/admin/AdminLayout.vue';
-import Dashboard from '../views/admin/Dashboard.vue';
-import Projects from '../views/admin/Projects.vue';
-import Account from '../views/admin/Account.vue';
+import AdminLayout from '../Layout/AdminLayout.vue';
+import Dashboard from '../views/Dashboard.vue'; 
+import Account from '../views/Account.vue';
 
 export default [
     { path: '/', redirect: { name: 'admin.dashboard' } },
@@ -17,13 +16,7 @@ export default [
                 name: 'admin.dashboard',
                 component: Dashboard,
                 meta: { title: 'Overview' },
-            },
-            {
-                path: 'projects',
-                name: 'admin.projects',
-                component: Projects,
-                meta: { title: 'Projects' },
-            },
+            }, 
             {
                 path: 'account',
                 name: 'admin.account',

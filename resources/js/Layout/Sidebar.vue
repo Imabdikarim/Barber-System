@@ -1,14 +1,13 @@
 <script setup>
 import { RouterLink } from 'vue-router';
-import AdminIcon from './AdminIcon.vue';
-import BrandMark from './BrandMark.vue';
+import AdminIcon from '../components/AdminIcon.vue';
+import BrandMark from '../components/BrandMark.vue';
 
 defineEmits(['navigate', 'close']);
 defineProps({ compact: Boolean });
 
 const workspaceLinks = [
-    { name: 'admin.dashboard', label: 'Overview', icon: 'overview' },
-    { name: 'admin.projects', label: 'Projects', icon: 'projects' },
+    { name: 'admin.dashboard', label: 'Overview', icon: 'overview' }, 
 ];
 </script>
 
