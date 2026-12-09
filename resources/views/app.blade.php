@@ -22,7 +22,6 @@
         data-old-email="{{ old('email') }}"
         data-can-access-admin="{{ $canAccessAdmin ? '1' : '0' }}"
         data-admin-name="{{ $canAccessAdmin ? $user->name : '' }}"
-        data-workspace-shops="{{ json_encode($workspaceShops ?? [], JSON_THROW_ON_ERROR) }}"
     ></div>
 </body>
 </html>

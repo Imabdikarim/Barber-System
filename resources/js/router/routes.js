@@ -4,7 +4,6 @@ import Dashboard from "../views/Dashboard.vue";
 import PlannedSection from "../views/PlannedSection.vue";
 import { adminSections } from "../helpers/adminSections.js";
 import Account from "../views/Account.vue";
-import ShopWorkspace from "../views/ShopWorkspace.vue";
 
 export default [
     { path: "/", redirect: { name: "admin.dashboard" } },
@@ -13,12 +12,6 @@ export default [
         name: "login",
         component: Login,
         meta: { title: "Sign in" },
-    },
-    {
-        path: "/workspace",
-        name: "shop.workspace",
-        component: ShopWorkspace,
-        meta: { title: "Shop workspace" },
     },
     {
         path: "/admin",

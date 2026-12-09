@@ -23,7 +23,7 @@ class SessionController extends Controller
 
         if (! Auth::attemptWhen(
             $credentials,
-            fn (User $user): bool => $user->canSignIn(),
+            fn (User $user): bool => $user->is_admin,
         )) {
             throw ValidationException::withMessages([
                 'email' => 'The email or password is incorrect.',
@@ -32,9 +32,7 @@ class SessionController extends Controller
 
         $request->session()->regenerate();
 
-        return $request->user()->is_admin
-            ? redirect('/admin')
-            : to_route('shop.workspace');
+        return redirect('/admin');
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -57,7 +55,11 @@ class SessionController extends Controller
             ], 401);
         }
 
-        $token = $user->createToken('postman', ['account:read'], now()->addHours(2));
+        $token = $user->createToken(
+            'barber-api',
+            ['account:read', 'shops:read', 'appointments:write'],
+            now()->addHours(2),
+        );
 
         return response()->json([
             'token' => $token->plainTextToken,
