@@ -1,7 +1,8 @@
 <script setup>
 import { ref } from 'vue';
-import AdminIcon from '../../components/admin/AdminIcon.vue';
-import BrandMark from '../../components/admin/BrandMark.vue';
+import AdminIcon from "../../components/AdminIcon.vue";
+
+import BrandMark from  "../../components/BrandMark.vue";
 
 const { loginUrl, csrfToken, loginError, oldEmail } = document.getElementById('app').dataset;
 const email = ref(oldEmail || '');
@@ -24,7 +25,7 @@ const showPassword = ref(false);
                 <BrandMark />
                 <div class="ma-auth-heading">
                     <h1>Sign in</h1>
-                    <p>Use your admin account to access Munaasab.</p>
+                    <p>Use your admin account to access Barber.</p>
                 </div>
 
                 <form class="ma-login-form" method="POST" :action="loginUrl">
