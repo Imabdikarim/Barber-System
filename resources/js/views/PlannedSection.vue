@@ -8,8 +8,7 @@ defineProps({
 
 <template>
     <section aria-labelledby="section-title">
-        <header class="ma-page-heading">
-            <h1 id="section-title">{{ section.label }}</h1>
+        <header class="ma-page-heading"> 
         </header>
 
         <div class="ma-empty-state">
