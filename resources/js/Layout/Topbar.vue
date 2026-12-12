@@ -61,7 +61,7 @@ onUnmounted(() => document.removeEventListener('click', closeProfileOnOutsideCli
             <span>{{ route.meta.title }}</span>
         </div>
 
-        <div class="ma-topbar-actions">
+        <div id="admin-page-actions" class="ma-topbar-actions">
             <button
                 class="ma-icon-button"
                 type="button"
