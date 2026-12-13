@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\ShopOpeningHoursController;
+use App\Http\Controllers\ShopStaffSettingsController;
 use App\Http\Controllers\StaffAppointmentController;
 use App\Http\Controllers\StaffShopController;
 use Illuminate\Support\Facades\Route;
@@ -21,9 +23,31 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
         Route::get('/shops/{shop}/appointments', [StaffShopController::class, 'appointments'])
             ->can('access-shop', 'shop');
+
+        Route::get('/shops/{shop}/opening-hours', [ShopOpeningHoursController::class, 'show'])
+            ->can('manage-shop', 'shop');
     });
+
+    Route::get('/shops/{shop}/settings/{section}', [ShopStaffSettingsController::class, 'show'])
+        ->whereIn('section', ['chairs', 'shifts', 'services'])
+        ->middleware(CheckAbilities::class.':shops:read')
+        ->can('manage-shop', 'shop');
+
+    Route::put('/shops/{shop}/settings/{section}', [ShopStaffSettingsController::class, 'update'])
+        ->whereIn('section', ['chairs', 'shifts', 'services'])
+        ->middleware(CheckAbilities::class.':shop-settings:write')
+        ->can('manage-shop', 'shop');
+
+    Route::put('/shops/{shop}/opening-hours', [ShopOpeningHoursController::class, 'update'])
+        ->middleware(CheckAbilities::class.':shop-settings:write')
+        ->can('manage-shop', 'shop');
 
     Route::post('/shops/{shop}/appointments', [StaffAppointmentController::class, 'store'])
         ->middleware(CheckAbilities::class.':appointments:write')
         ->can('manage-shop', 'shop');
+
+    Route::patch('/shops/{shop}/appointments/{appointment}/status', [StaffAppointmentController::class, 'updateStatus'])
+        ->whereNumber('appointment')
+        ->middleware(CheckAbilities::class.':appointments:write')
+        ->can('access-shop', 'shop');
 });

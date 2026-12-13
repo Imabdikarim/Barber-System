@@ -57,7 +57,7 @@ class SessionController extends Controller
 
         $token = $user->createToken(
             'barber-api',
-            ['account:read', 'shops:read', 'appointments:write'],
+            ['account:read', 'shops:read', 'appointments:write', 'shop-settings:write'],
             now()->addHours(2),
         );
 
