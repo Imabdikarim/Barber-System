@@ -33,10 +33,16 @@ class StaffAppointmentController extends Controller
         $appointment = DB::transaction(function () use ($shop, $barberId, $data, $startsAt, $endsAt): Appointment {
             $lockedShop = Shop::query()->lockForUpdate()->findOrFail($shop->id);
 
-            // Serialize bookings for this barber across shops before checking the calendar.
+            // Lock the barber so bookings at separate shops cannot overlap.
             $barber = $barberId === null ? null : User::query()->lockForUpdate()->find($barberId);
 
             Gate::authorize('manage-shop', $lockedShop);
+
+            if (! $lockedShop->isOpenForBooking($startsAt, $endsAt)) {
+                throw ValidationException::withMessages([
+                    'starts_at' => 'Choose a time within the shop’s opening hours.',
+                ]);
+            }
 
             if ($barberId !== null) {
                 if (! $barber || ! $lockedShop->members()->whereKey($barberId)->wherePivot('role', 'barber')->exists()) {
@@ -67,5 +73,56 @@ class StaffAppointmentController extends Controller
         }, 3);
 
         return response()->json(['data' => $appointment], 201);
+    }
+
+    public function updateStatus(Request $request, Shop $shop, int $appointment): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'string', 'in:checked_in,in_progress,completed,no_show'],
+        ]);
+
+        $user = $request->user();
+        $status = $data['status'];
+
+        $booking = DB::transaction(function () use ($shop, $appointment, $user, $status): Appointment {
+            $lockedShop = Shop::query()->lockForUpdate()->findOrFail($shop->id);
+
+            $isBarber = $user->activeShops()
+                ->whereKey($lockedShop->id)
+                ->wherePivot('role', 'barber')
+                ->exists();
+
+            abort_unless($isBarber, 403, 'Only a barber at this shop can update an appointment status.');
+
+            $booking = Appointment::query()
+                ->where('shop_id', $lockedShop->id)
+                ->where('barber_id', $user->id)
+                ->lockForUpdate()
+                ->findOrFail($appointment);
+
+            if ($booking->status === $status) {
+                return $booking;
+            }
+
+            $allowedStatuses = match ($booking->status) {
+                'confirmed' => ['checked_in', 'in_progress', 'no_show'],
+                'checked_in' => ['in_progress'],
+                'in_progress' => ['completed'],
+                default => [],
+            };
+
+            abort_unless(
+                in_array($status, $allowedStatuses, true),
+                409,
+                'This status change is not allowed for the current appointment status.',
+            );
+
+            $booking->status = $status;
+            $booking->save();
+
+            return $booking;
+        }, 3);
+
+        return response()->json(['data' => $booking]);
     }
 }

@@ -1,52 +1,79 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { RouterLink } from 'vue-router';
-import AdminIcon from '../components/AdminIcon.vue';
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { RouterLink } from "vue-router";
+import AdminIcon from "../components/AdminIcon.vue";
 
 const overview = ref(null);
-const error = ref('');
+const error = ref("");
 const loading = ref(false);
 
-const dayLabel = new Intl.DateTimeFormat('en', {
-    weekday: 'short',
-    timeZone: 'UTC',
+const dayLabel = new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    timeZone: "UTC",
 });
 
-const fullDate = new Intl.DateTimeFormat('en', {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
+const fullDate = new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeZone: "UTC",
 });
 
-const timeLabel = new Intl.DateTimeFormat('en', {
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
+const timeLabel = new Intl.DateTimeFormat("en", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
 });
 
-const number = new Intl.NumberFormat('en');
+const number = new Intl.NumberFormat("en");
 
 const metrics = [
-    { key: 'shops', label: 'Total shops', icon: 'shop', route: 'admin.shops' },
-    { key: 'active_shops', label: 'Active shops', icon: 'lock', route: 'admin.shops' },
-    { key: 'users', label: 'Total users', icon: 'users', route: 'admin.users' },
-    { key: 'owners', label: 'Shop owners', icon: 'users', route: 'admin.users' },
+    { key: "shops", label: "Total shops", icon: "shop", route: "admin.shops" },
+    {
+        key: "active_shops",
+        label: "Active shops",
+        icon: "lock",
+        route: "admin.shops",
+    },
+    { key: "users", label: "Total users", icon: "users", route: "admin.users" },
+    {
+        key: "owners",
+        label: "Shop owners",
+        icon: "users",
+        route: "admin.users",
+    },
 ];
 
-const activityMaximum = computed(() => Math.max(
-    0,
-    ...(overview.value?.activity ?? []).flatMap(({ users, shops }) => [users, shops]),
-));
-
-const chartMax = computed(() => Math.max(4, Math.ceil(activityMaximum.value / 4) * 4));
-const ticks = computed(() => [4, 3, 2, 1, 0].map((value) => value * chartMax.value / 4));
-
-const disabledShops = computed(() =>
-    (overview.value?.totals.shops ?? 0) - (overview.value?.totals.active_shops ?? 0),
+const activityMaximum = computed(() =>
+    Math.max(
+        0,
+        ...(overview.value?.activity ?? []).flatMap(({ users, shops }) => [
+            users,
+            shops,
+        ]),
+    ),
 );
 
-const activeShare = computed(() => overview.value?.totals.shops
-    ? Math.round(overview.value.totals.active_shops / overview.value.totals.shops * 100)
-    : 0);
+const chartMax = computed(() =>
+    Math.max(4, Math.ceil(activityMaximum.value / 4) * 4),
+);
+const ticks = computed(() =>
+    [4, 3, 2, 1, 0].map((value) => (value * chartMax.value) / 4),
+);
+
+const disabledShops = computed(
+    () =>
+        (overview.value?.totals.shops ?? 0) -
+        (overview.value?.totals.active_shops ?? 0),
+);
+
+const activeShare = computed(() =>
+    overview.value?.totals.shops
+        ? Math.round(
+              (overview.value.totals.active_shops /
+                  overview.value.totals.shops) *
+                  100,
+          )
+        : 0,
+);
 
 let timer;
 let request;
@@ -57,19 +84,19 @@ async function load() {
     const controller = new AbortController();
     request = controller;
     loading.value = true;
-    error.value = '';
+    error.value = "";
 
     try {
-        const response = await fetch('/admin/data/overview', {
-            headers: { Accept: 'application/json' },
-            cache: 'no-store',
+        const response = await fetch("/admin/data/overview", {
+            headers: { Accept: "application/json" },
+            cache: "no-store",
             signal: controller.signal,
         });
 
         const payload = await response.json().catch(() => null);
 
         if (!response.ok || !payload) {
-            throw new Error(payload?.message || 'Could not load the overview.');
+            throw new Error(payload?.message || "Could not load the overview.");
         }
 
         overview.value = payload;
@@ -86,34 +113,44 @@ function refreshWhenVisible() {
 }
 
 function dateOnly(value) {
-    return new Date(value + 'T00:00:00Z');
+    return new Date(value + "T00:00:00Z");
 }
 
 onMounted(() => {
     load();
     timer = window.setInterval(refreshWhenVisible, 30_000);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
 });
 
 onUnmounted(() => {
     window.clearInterval(timer);
-    document.removeEventListener('visibilitychange', refreshWhenVisible);
+    document.removeEventListener("visibilitychange", refreshWhenVisible);
     request?.abort();
 });
 </script>
 
 <template>
-    <section class="overview" aria-labelledby="overview-title" :aria-busy="loading">
+    <section
+        class="overview"
+        aria-labelledby="overview-title"
+        :aria-busy="loading"
+    >
         <header class="overview-header">
             <div>
                 <h1 id="overview-title">Overview</h1>
                 <p v-if="overview">
-                    Updated {{ timeLabel.format(new Date(overview.updated_at)) }}
+                    Updated
+                    {{ timeLabel.format(new Date(overview.updated_at)) }}
                 </p>
             </div>
 
-            <button class="overview-refresh" type="button" :disabled="loading" @click="load">
-                {{ loading ? 'Refreshing…' : 'Refresh' }}
+            <button
+                class="overview-refresh"
+                type="button"
+                :disabled="loading"
+                @click="load"
+            >
+                {{ loading ? "Refreshing…" : "Refresh" }}
             </button>
         </header>
 
@@ -135,12 +172,17 @@ onUnmounted(() => {
                         <AdminIcon name="arrow" :size="17" />
                     </div>
                     <span class="metric-label">{{ metric.label }}</span>
-                    <strong>{{ number.format(overview.totals[metric.key]) }}</strong>
+                    <strong>{{
+                        number.format(overview.totals[metric.key])
+                    }}</strong>
                 </RouterLink>
             </div>
 
             <div class="overview-charts">
-                <section class="overview-card overview-panel" aria-labelledby="activity-title">
+                <section
+                    class="overview-card overview-panel"
+                    aria-labelledby="activity-title"
+                >
                     <div class="panel-heading">
                         <div>
                             <h2 id="activity-title">New shops and users</h2>
@@ -148,44 +190,73 @@ onUnmounted(() => {
                         </div>
 
                         <ul class="chart-legend">
-                            <li><span class="legend-dot users-color"></span> Users</li>
-                            <li><span class="legend-dot shops-color"></span> Shops</li>
+                            <li>
+                                <span class="legend-dot users-color"></span>
+                                Users
+                            </li>
+                            <li>
+                                <span class="legend-dot shops-color"></span>
+                                Shops
+                            </li>
                         </ul>
                     </div>
 
                     <div class="trend">
                         <ol class="trend-ticks" aria-hidden="true">
-                            <li v-for="tick in ticks" :key="tick">{{ tick }}</li>
+                            <li v-for="tick in ticks" :key="tick">
+                                {{ tick }}
+                            </li>
                         </ol>
 
                         <ol class="trend-days">
                             <li
                                 v-for="point in overview.activity"
                                 :key="point.date"
-                                :title="fullDate.format(dateOnly(point.date)) + ' · ' + point.users + ' users · ' + point.shops + ' shops'"
+                                :title="
+                                    fullDate.format(dateOnly(point.date)) +
+                                    ' · ' +
+                                    point.users +
+                                    ' users · ' +
+                                    point.shops +
+                                    ' shops'
+                                "
                             >
                                 <div class="trend-bars" aria-hidden="true">
                                     <span
                                         class="trend-bar users-color"
-                                        :style="{ height: point.users / chartMax * 100 + '%' }"
+                                        :style="{
+                                            height:
+                                                (point.users / chartMax) * 100 +
+                                                '%',
+                                        }"
                                     ></span>
                                     <span
                                         class="trend-bar shops-color"
-                                        :style="{ height: point.shops / chartMax * 100 + '%' }"
+                                        :style="{
+                                            height:
+                                                (point.shops / chartMax) * 100 +
+                                                '%',
+                                        }"
                                     ></span>
                                 </div>
 
-                                <span aria-hidden="true">{{ dayLabel.format(dateOnly(point.date)) }}</span>
+                                <span aria-hidden="true">{{
+                                    dayLabel.format(dateOnly(point.date))
+                                }}</span>
                                 <span class="visually-hidden">
                                     {{ fullDate.format(dateOnly(point.date)) }},
-                                    {{ point.users }} users and {{ point.shops }} shops
+                                    {{ point.users }} users and
+                                    {{ point.shops }} shops
                                 </span>
                             </li>
                         </ol>
                     </div>
                 </section>
 
-                <section class="overview-card overview-panel" aria-labelledby="shop-status-title">
+                <section
+                    class="overview-card overview-panel"
+                    aria-labelledby="shop-status-title"
+                >
                     <div class="panel-heading">
                         <div>
                             <h2 id="shop-status-title">Shop status</h2>
@@ -193,31 +264,52 @@ onUnmounted(() => {
                         </div>
                     </div>
 
-                    <div class="status-ring" :style="{ '--active-share': activeShare + '%' }">
+                    <div
+                        class="status-ring"
+                        :style="{ '--active-share': activeShare + '%' }"
+                    >
                         <div class="status-ring-inner">
-                            <strong>{{ number.format(overview.totals.shops) }}</strong>
+                            <strong>{{
+                                number.format(overview.totals.shops)
+                            }}</strong>
                             <span>Total shops</span>
                         </div>
                     </div>
 
                     <dl class="status-legend">
                         <div>
-                            <dt><span class="legend-dot users-color"></span> Active</dt>
-                            <dd>{{ number.format(overview.totals.active_shops) }}</dd>
+                            <dt>
+                                <span class="legend-dot users-color"></span>
+                                Active
+                            </dt>
+                            <dd>
+                                {{
+                                    number.format(overview.totals.active_shops)
+                                }}
+                            </dd>
                         </div>
                         <div>
-                            <dt><span class="legend-dot disabled-color"></span> Disabled</dt>
+                            <dt>
+                                <span class="legend-dot disabled-color"></span>
+                                Disabled
+                            </dt>
                             <dd>{{ number.format(disabledShops) }}</dd>
                         </div>
                     </dl>
                 </section>
             </div>
 
-            <section class="overview-card overview-panel" aria-labelledby="recent-title">
+            <section
+                class="overview-card overview-panel"
+                aria-labelledby="recent-title"
+            >
                 <div class="panel-heading">
                     <h2 id="recent-title">Recent shops</h2>
 
-                    <RouterLink :to="{ name: 'admin.shops' }" class="overview-link">
+                    <RouterLink
+                        :to="{ name: 'admin.shops' }"
+                        class="overview-link"
+                    >
                         View all shops <AdminIcon name="arrow" :size="16" />
                     </RouterLink>
                 </div>
@@ -233,7 +325,10 @@ onUnmounted(() => {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="shop in overview.recent_shops" :key="shop.id">
+                            <tr
+                                v-for="shop in overview.recent_shops"
+                                :key="shop.id"
+                            >
                                 <th scope="row">
                                     {{ shop.name }}
                                     <small>{{ shop.slug }}</small>
@@ -241,13 +336,28 @@ onUnmounted(() => {
                                 <td>
                                     <span
                                         class="overview-status"
-                                        :class="{ 'overview-status--active': shop.is_active }"
+                                        :class="{
+                                            'overview-status--active':
+                                                shop.is_active,
+                                        }"
                                     >
-                                        {{ shop.is_active ? 'Active' : 'Disabled' }}
+                                        {{
+                                            shop.is_active
+                                                ? "Active"
+                                                : "Disabled"
+                                        }}
                                     </span>
                                 </td>
                                 <td>{{ number.format(shop.members_count) }}</td>
-                                <td>{{ shop.created_at ? fullDate.format(new Date(shop.created_at)) : '—' }}</td>
+                                <td>
+                                    {{
+                                        shop.created_at
+                                            ? fullDate.format(
+                                                  new Date(shop.created_at),
+                                              )
+                                            : "—"
+                                    }}
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -260,29 +370,36 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.overview { display: grid; gap: 1.25rem; }
+.overview {
+    display: grid;
+    gap: 1.25rem;
+}
 
-.overview-header, .panel-heading, .metric-top {
+.overview-header,
+.panel-heading,
+.metric-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: .75rem;
+    gap: 0.75rem;
 }
 
 .overview-header h1 {
     margin: 0;
     font-size: clamp(1.9rem, 4vw, 2.75rem);
     line-height: 1.1;
-    letter-spacing: -.05em;
+    letter-spacing: -0.05em;
 }
 
-.overview-header p, .panel-heading p {
-    margin: .25rem 0 0;
+.overview-header p,
+.panel-heading p {
+    margin: 0.25rem 0 0;
     color: var(--ma-muted);
-    font-size: .82rem;
+    font-size: 0.82rem;
 }
 
-.overview-refresh, .overview-card {
+.overview-refresh,
+.overview-card {
     border: 1px solid var(--ma-line);
     background: var(--ma-surface);
     color: var(--ma-ink);
@@ -291,19 +408,44 @@ onUnmounted(() => {
 .overview-refresh {
     border-radius: 9px;
     min-height: 40px;
-    padding: .45rem .9rem;
+    padding: 0.45rem 0.9rem;
     font-weight: 650;
     cursor: pointer;
 }
 
-.overview-refresh:disabled { opacity: .65; cursor: wait; }
-.overview-card { min-width: 0; border-radius: 15px; }
-.overview-metrics, .overview-charts { display: grid; gap: .9rem; }
-.overview-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.overview-charts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-.metric { display: grid; gap: .35rem; padding: .95rem 1rem; text-decoration: none; }
-.metric:hover, .overview-refresh:hover { border-color: var(--ma-focus); }
-.metric-top { color: var(--ma-muted); margin-bottom: .3rem; }
+.overview-refresh:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+.overview-card {
+    min-width: 0;
+    border-radius: 15px;
+}
+.overview-metrics,
+.overview-charts {
+    display: grid;
+    gap: 0.9rem;
+}
+.overview-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.overview-charts {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.metric {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.95rem 1rem;
+    text-decoration: none;
+}
+.metric:hover,
+.overview-refresh:hover {
+    border-color: var(--ma-focus);
+}
+.metric-top {
+    color: var(--ma-muted);
+    margin-bottom: 0.3rem;
+}
 
 .metric-icon {
     display: grid;
@@ -315,25 +457,91 @@ onUnmounted(() => {
     color: var(--ma-accent-text);
 }
 
-.metric-label { color: var(--ma-muted); font-size: .84rem; }
-.metric strong { font-size: clamp(1.55rem, 3vw, 2.1rem); line-height: 1; letter-spacing: -.035em; }
-.overview-panel { padding: 1rem; }
-.panel-heading { align-items: flex-start; flex-wrap: wrap; }
-.panel-heading h2 { margin: 0; font-size: 1rem; font-weight: 750; }
+.metric-label {
+    color: var(--ma-muted);
+    font-size: 0.84rem;
+}
+.metric strong {
+    font-size: clamp(1.55rem, 3vw, 2.1rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+}
+.overview-panel {
+    padding: 1rem;
+}
+.panel-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+.panel-heading h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 750;
+}
 
-.chart-legend, .trend-ticks, .trend-days { margin: 0; padding: 0; list-style: none; }
-.chart-legend { display: flex; gap: .65rem; color: var(--ma-muted); font-size: .75rem; }
-.chart-legend li, .status-legend dt, .overview-link { display: flex; align-items: center; gap: .4rem; }
-.legend-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; }
-.users-color { background: var(--ma-purple); }
-.shops-color { background: #a78bfa; }
-.disabled-color { background: var(--ma-field-border); }
+.chart-legend,
+.trend-ticks,
+.trend-days {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.chart-legend {
+    display: flex;
+    gap: 0.65rem;
+    color: var(--ma-muted);
+    font-size: 0.75rem;
+}
+.chart-legend li,
+.status-legend dt,
+.overview-link {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.legend-dot {
+    display: inline-block;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+}
+.users-color {
+    background: var(--ma-purple);
+}
+.shops-color {
+    background: #a78bfa;
+}
+.disabled-color {
+    background: var(--ma-field-border);
+}
 
-.trend { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .45rem; margin-top: 1.45rem; }
-.trend-ticks { height: 10rem; display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
-.trend-ticks, .trend-days { color: var(--ma-muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
-.trend-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
-.trend-days > li { min-width: 0; }
+.trend {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.45rem;
+    margin-top: 1.45rem;
+}
+.trend-ticks {
+    height: 10rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: right;
+}
+.trend-ticks,
+.trend-days {
+    color: var(--ma-muted);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+}
+.trend-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+}
+.trend-days > li {
+    min-width: 0;
+}
 
 .trend-bars {
     display: flex;
@@ -341,7 +549,7 @@ onUnmounted(() => {
     justify-content: center;
     gap: 8%;
     height: 10rem;
-    margin-bottom: .3rem;
+    margin-bottom: 0.3rem;
     border-bottom: 1px solid var(--ma-line);
     background: repeating-linear-gradient(
         to top,
@@ -350,7 +558,11 @@ onUnmounted(() => {
     );
 }
 
-.trend-bar { width: 25%; max-width: 1.3rem; border-radius: 4px 4px 0 0; }
+.trend-bar {
+    width: 25%;
+    max-width: 1.3rem;
+    border-radius: 4px 4px 0 0;
+}
 
 .status-ring {
     display: grid;
@@ -375,21 +587,76 @@ onUnmounted(() => {
     background: var(--ma-surface);
 }
 
-.status-ring-inner strong { font-size: 1.75rem; line-height: 1.15; }
-.status-ring-inner span, .overview-empty { color: var(--ma-muted); font-size: .8rem; }
-.status-legend { display: grid; gap: .3rem; margin: .5rem 0 0; font-size: .83rem; }
-.status-legend div { display: flex; justify-content: space-between; }
-.status-legend dd { margin: 0; font-weight: 700; }
-.overview-link { color: var(--ma-accent-text); text-decoration: none; font-size: .82rem; font-weight: 700; }
-.overview-link:hover { text-decoration: underline; }
-.recent-table { margin-top: .65rem; overflow-x: auto; }
-.recent-table table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; font-size: .85rem; }
-.recent-table th, .recent-table td { padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--ma-line); }
-.recent-table thead, .recent-table td, .recent-table small { color: var(--ma-muted); }
-.recent-table tbody tr:last-child > * { border-bottom: 0; }
-.recent-table small { display: block; font-weight: 400; }
-.overview-status { display: inline-block; padding: .15rem .55rem; border-radius: 999px; background: var(--ma-canvas); }
-.overview-status--active { background: var(--ma-purple-soft); color: var(--ma-accent-text); }
+.status-ring-inner strong {
+    font-size: 1.75rem;
+    line-height: 1.15;
+}
+.status-ring-inner span,
+.overview-empty {
+    color: var(--ma-muted);
+    font-size: 0.8rem;
+}
+.status-legend {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0.5rem 0 0;
+    font-size: 0.83rem;
+}
+.status-legend div {
+    display: flex;
+    justify-content: space-between;
+}
+.status-legend dd {
+    margin: 0;
+    font-weight: 700;
+}
+.overview-link {
+    color: var(--ma-accent-text);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+.overview-link:hover {
+    text-decoration: underline;
+}
+.recent-table {
+    margin-top: 0.65rem;
+    overflow-x: auto;
+}
+.recent-table table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    white-space: nowrap;
+    font-size: 0.85rem;
+}
+.recent-table th,
+.recent-table td {
+    padding: 0.55rem 0.75rem 0.55rem 0;
+    border-bottom: 1px solid var(--ma-line);
+}
+.recent-table thead,
+.recent-table td,
+.recent-table small {
+    color: var(--ma-muted);
+}
+.recent-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+.recent-table small {
+    display: block;
+    font-weight: 400;
+}
+.overview-status {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: var(--ma-canvas);
+}
+.overview-status--active {
+    background: var(--ma-purple-soft);
+    color: var(--ma-accent-text);
+}
 
 .visually-hidden {
     position: absolute;
@@ -403,10 +670,14 @@ onUnmounted(() => {
 }
 
 @media (max-width: 850px) {
-    .overview-charts { grid-template-columns: minmax(0, 1fr); }
+    .overview-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 @media (max-width: 560px) {
-    .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .overview-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 </style>
