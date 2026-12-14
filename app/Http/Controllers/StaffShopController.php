@@ -42,7 +42,8 @@ class StaffShopController extends Controller
     public function appointments(Request $request, Shop $shop): JsonResponse
     {
         $user = $request->user();
-        $appointments = Appointment::query()->where('shop_id', $shop->id);
+        $appointments = Appointment::query()->where('shop_id', $shop->id)
+            ->where(fn ($query) => $query->whereNull('payment_status')->orWhere('payment_status', 'approved'));
 
         if ($user->cannot('manage-shop', $shop)) {
             $appointments->where('barber_id', $user->id);
@@ -50,13 +51,7 @@ class StaffShopController extends Controller
 
         return response()->json(
             $appointments->orderBy('starts_at')->orderBy('id')->simplePaginate(25, [
-                'id',
-                'barber_id',
-                'customer_name',
-                'service_name',
-                'starts_at',
-                'ends_at',
-                'status',
+                'id', 'barber_id', 'customer_name', 'service_name', 'starts_at', 'ends_at', 'status',
             ]),
         );
     }

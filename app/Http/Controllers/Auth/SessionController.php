@@ -5,12 +5,18 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Shop;
 use App\Models\User;
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use RuntimeException;
@@ -50,14 +56,12 @@ class SessionController extends Controller
         $user = User::where('email', $credentials['email'])->first();
 
         if (! $user || ! $this->passwordMatches($credentials['password'], $user) || ! $user->canSignIn()) {
-            return response()->json([
-                'message' => 'Invalid credentials or no active access.',
-            ], 401);
+            return response()->json(['message' => 'Invalid credentials or no active access.'], 401);
         }
 
         $token = $user->createToken(
             'barber-api',
-            ['account:read', 'shops:read', 'appointments:write', 'shop-settings:write'],
+            ['account:read', 'account:write', 'shops:read', 'appointments:write', 'shop-settings:write', 'team:invite'],
             now()->addHours(2),
         );
 
@@ -75,6 +79,63 @@ class SessionController extends Controller
         abort_unless($user->tokenCan('account:read') && $user->canSignIn(), 403);
 
         return response()->json(['user' => $this->profile($user)]);
+    }
+
+    public function apiUpdate(Request $request): JsonResponse
+    {
+        $account = $request->user();
+
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => Str::lower($request->input('email'))]);
+        }
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($account->id)],
+            'current_password' => ['required', 'string', 'max:255'],
+            'password' => [
+                'bail', 'nullable', 'string', 'confirmed', Password::min(12),
+                function (string $attribute, string $value, Closure $fail): void {
+                    if (strlen($value) > 72) {
+                        $fail('The password may not exceed 72 bytes.');
+                    }
+                },
+            ],
+        ]);
+
+        $passwordChanged = isset($data['password']);
+
+        try {
+            $user = DB::transaction(function () use ($account, $data, $passwordChanged): User {
+                $user = User::query()->lockForUpdate()->findOrFail($account->id);
+                abort_unless($user->activeShops()->exists(), 403);
+
+                if (! $this->passwordMatches($data['current_password'], $user)) {
+                    throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
+                }
+
+                if ($user->email !== $data['email']) {
+                    $user->email = $data['email'];
+                    $user->email_verified_at = null;
+                }
+
+                if ($passwordChanged) {
+                    $user->password = $data['password'];
+                    $user->setRememberToken(Str::random(60));
+                    $user->tokens()->delete();
+                }
+
+                $user->saveOrFail();
+
+                return $user;
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => 'The email has already been taken.']);
+        }
+
+        return response()->json([
+            'user' => $this->profile($user),
+            'requires_sign_in' => $passwordChanged,
+        ]);
     }
 
     public function apiDestroy(Request $request): Response
