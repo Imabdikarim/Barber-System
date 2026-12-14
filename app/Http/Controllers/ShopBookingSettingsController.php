@@ -17,11 +17,31 @@ class ShopBookingSettingsController extends Controller
     {
         $data = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
 
-        return response()->json(
-            Shop::query()->where('is_active', true)->where('booking_listed', true)
-                ->when(filled($data['search'] ?? null), fn ($query) => $query->whereLike('name', '%'.$data['search'].'%'))
-                ->orderBy('name')->orderBy('id')->simplePaginate(24, ['name', 'slug']),
-        );
+        $shops = Shop::query()
+            ->select(['name', 'slug', 'opening_hours', 'staff_settings', 'payment_instructions'])
+            ->where('is_active', true)
+            ->where('booking_listed', true)
+            ->when(filled($data['search'] ?? null), fn ($query) => $query->whereLike('name', '%'.$data['search'].'%'))
+            ->withCount([
+                'members as barbers_count' => fn ($query) => $query->where('shop_memberships.role', 'barber'),
+            ])
+            ->orderBy('name')->orderBy('id')
+            ->simplePaginate(24);
+
+        return response()->json($shops->through(fn (Shop $shop): array => [
+            'name' => $shop->name,
+            'slug' => $shop->slug,
+            'timezone' => $shop->opening_hours['timezone'] ?? null,
+            'opening_hours' => $shop->opening_hours['days'] ?? null,
+            'booking_enabled' => filled($shop->payment_instructions),
+            'barber_count' => (int) $shop->barbers_count,
+            'services' => collect($shop->staff_settings['services']['items'] ?? [])
+                ->map(fn (array $service): array => [
+                    'name' => $service['name'],
+                    'minutes' => (int) $service['minutes'],
+                    'price' => (float) $service['price'],
+                ])->all(),
+        ]));
     }
 
     public function show(Shop $shop): JsonResponse
