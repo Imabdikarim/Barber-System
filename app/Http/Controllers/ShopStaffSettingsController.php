@@ -26,7 +26,8 @@ class ShopStaffSettingsController extends Controller
                 'items.*.active' => ['required', 'boolean'],
             ],
             'shifts' => [
-                'items.*' => ['required', 'array:barber_id,day,start,end'],
+                'items.*' => ['required', 'array:barber_id,day,start,end,ends_next_day'],
+                'items.*.ends_next_day' => ['sometimes', 'boolean:strict'],
                 'items.*.barber_id' => ['required', 'integer', 'min:1'],
                 'items.*.day' => ['required', Rule::in(Shop::WEEKDAYS)],
                 'items.*.start' => ['required', 'date_format:H:i'],
@@ -94,9 +95,16 @@ class ShopStaffSettingsController extends Controller
                 ]);
             }
 
-            if ($shift['end'] <= $shift['start']) {
+            $endsNextDay = $shift['ends_next_day'] ?? false;
+            $invalid = $endsNextDay
+                ? $shift['end'] >= $shift['start']
+                : $shift['end'] <= $shift['start'];
+
+            if ($invalid) {
                 throw ValidationException::withMessages([
-                    "items.$index.end" => 'A shift must end after it starts.',
+                    "items.$index.end" => $endsNextDay
+                        ? 'An overnight shift must be shorter than 24 hours.'
+                        : 'Choose a later end time or select Ends next day.',
                 ]);
             }
         }

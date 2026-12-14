@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\BarberInvitationController;
 use App\Http\Controllers\ShopOpeningHoursController;
 use App\Http\Controllers\ShopStaffSettingsController;
 use App\Http\Controllers\StaffAppointmentController;
@@ -15,6 +16,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/user', [SessionController::class, 'apiShow']);
     Route::post('/logout', [SessionController::class, 'apiDestroy']);
 
+    Route::patch('/user', [SessionController::class, 'apiUpdate'])
+        ->middleware([CheckAbilities::class.':account:write', 'throttle:8,1,staff-profile']);
+
+    Route::post('/shops/{shop}/barber-invitations', [BarberInvitationController::class, 'send'])
+        ->middleware([CheckAbilities::class.':team:invite', 'throttle:8,1,barber-invitation-send'])
+        ->can('manage-shop', 'shop');
     Route::middleware(CheckAbilities::class.':shops:read')->group(function (): void {
         Route::get('/shops', [StaffShopController::class, 'index']);
 
