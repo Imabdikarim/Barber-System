@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class StaffAppointmentController extends Controller
 {
+    public function __construct(private BookingAvailabilityController $availability) {}
+
     public function store(Request $request, Shop $shop): JsonResponse
     {
         $dateFormat = 'date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s\Z';
@@ -53,13 +55,15 @@ class StaffAppointmentController extends Controller
 
                 $overlaps = Appointment::query()
                     ->where('barber_id', $barberId)
-                    ->whereNotIn('status', ['canceled', 'no_show'])
+                    ->blocking()
                     ->where('starts_at', '<', $endsAt)
                     ->where('ends_at', '>', $startsAt)
                     ->exists();
 
                 abort_if($overlaps, 409, 'This barber already has an appointment at that time.');
             }
+
+            $this->availability->ensureChairCapacity($lockedShop, $startsAt, $endsAt);
 
             return Appointment::create([
                 'shop_id' => $lockedShop->id,
@@ -97,6 +101,7 @@ class StaffAppointmentController extends Controller
             $booking = Appointment::query()
                 ->where('shop_id', $lockedShop->id)
                 ->where('barber_id', $user->id)
+                ->where(fn ($query) => $query->whereNull('payment_status')->orWhere('payment_status', 'approved'))
                 ->lockForUpdate()
                 ->findOrFail($appointment);
 
