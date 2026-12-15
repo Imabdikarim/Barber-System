@@ -1,7 +1,7 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App.vue';
-import './helpers/theme.js';
+import './helpers/Theme.js';
 import router from './router/index.js';
 
 const app = createApp(App);
