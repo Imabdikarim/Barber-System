@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import AdminIcon from '../components/AdminIcon.vue';
-import { theme, toggleTheme } from '../helpers/theme.js';
+import { theme, toggleTheme } from '../helpers/Theme.js';
 
 const props = defineProps({
     adminName: { type: String, required: true },
