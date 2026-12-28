@@ -11,31 +11,44 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class BarberInvitationController extends Controller
 {
     public function send(Request $request, Shop $shop): JsonResponse
     {
-        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => [
+                'nullable',
+                'string',
+                'regex:/^\+?[1-9][0-9]{7,14}$/',
+            ],
+        ]);
+
         $email = Str::lower($data['email']);
+        $phone = ltrim($data['phone'] ?? '', '+');
         $token = Str::random(64);
         $owner = $request->user();
 
         DB::transaction(function () use ($shop, $owner, $email, $token): void {
-            $lockedShop = Shop::query()->lockForUpdate()->findOrFail($shop->id);
+            $lockedShop = Shop::query()
+                ->lockForUpdate()
+                ->findOrFail($shop->id);
+
             Gate::forUser($owner)->authorize('manage-shop', $lockedShop);
 
+            abort_unless($lockedShop->is_active, 409, 'This shop is inactive.');
+
             abort_if(
-                $lockedShop->members()->where('users.email', $email)->exists(),
+                $lockedShop->members()
+                    ->where('users.email', $email)
+                    ->exists(),
                 409,
                 'This email is already on the shop team.',
             );
@@ -48,64 +61,103 @@ class BarberInvitationController extends Controller
                 'expires_at' => now()->addDays(2),
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]], ['shop_id', 'email'], ['invited_by', 'token_hash', 'expires_at', 'updated_at']);
+            ]], ['shop_id', 'email'], [
+                'invited_by',
+                'token_hash',
+                'expires_at',
+                'updated_at',
+            ]);
         }, 3);
 
         $link = rtrim(config('app.url'), '/')
-            .route('barber-invitations.show', ['token' => $token], false);
+            . route('barber-invitations.show', [
+                'token' => $token,
+            ], false);
 
-        try {
-            Mail::raw(
-                "You have been invited to join {$shop->name} as a barber.\n\nAccept within 48 hours:\n{$link}",
-                fn (Message $message) => $message->to($email)->subject('Your barber invitation'),
-            );
-        } catch (TransportExceptionInterface $exception) {
-            report($exception);
+        $message = "Hello!\n\n"
+            . "You have been invited to join {$shop->name} as a barber on Barber System.\n\n"
+            . "Accept your invitation within 48 hours using the link below:\n"
+            . "{$link}\n\n"
+            . "Welcome to Barber System!";
 
-            return response()->json(['message' => 'Email delivery failed. Try sending the invitation again.'], 502);
-        }
+        $whatsappUrl = "https://wa.me/{$phone}?text="
+            . rawurlencode($message);
 
-        return response()->json(['message' => 'Barber invitation sent.']);
+        return response()->json([
+            'message' => 'Barber invitation created successfully.',
+            'invite_url' => $link,
+            'whatsapp_url' => $whatsappUrl,
+        ]);
     }
 
     public function show(string $token): View
     {
         $invite = $this->pending($token)->first();
+
         abort_unless($invite, 404);
 
         $shop = Shop::findOrFail($invite->shop_id);
+
         $this->authorizeInvitation($shop, $invite->invited_by);
 
         return view('barber-invitation', [
             'accepted' => false,
             'shop' => $shop,
             'email' => $invite->email,
-            'existingUser' => User::where('email', $invite->email)->exists(),
+            'existingUser' => User::where(
+                'email',
+                $invite->email
+            )->exists(),
         ]);
     }
 
-    public function accept(Request $request, string $token): RedirectResponse
-    {
+    public function accept(
+        Request $request,
+        string $token
+    ): RedirectResponse {
         $pending = $this->pending($token)->first();
+
         abort_unless($pending, 404);
 
         try {
-            DB::transaction(function () use ($request, $token, $pending): void {
-                $shop = Shop::query()->lockForUpdate()->findOrFail($pending->shop_id);
-                $invite = $this->pending($token)->lockForUpdate()->first();
+            DB::transaction(function () use (
+                $request,
+                $token,
+                $pending
+            ): void {
+                $shop = Shop::query()
+                    ->lockForUpdate()
+                    ->findOrFail($pending->shop_id);
+
+                $invite = $this->pending($token)
+                    ->lockForUpdate()
+                    ->first();
+
                 abort_unless($invite, 404);
 
-                $this->authorizeInvitation($shop, $invite->invited_by);
+                $this->authorizeInvitation(
+                    $shop,
+                    $invite->invited_by
+                );
 
-                $user = User::where('email', $invite->email)->lockForUpdate()->first();
+                $user = User::where('email', $invite->email)
+                    ->lockForUpdate()
+                    ->first();
 
                 if ($user) {
                     $data = $request->validate([
-                        'password' => ['required', 'string', 'max:255'],
+                        'password' => [
+                            'required',
+                            'string',
+                            'max:255',
+                        ],
                     ]);
 
                     try {
-                        $matches = Hash::check($data['password'], $user->getAuthPassword());
+                        $matches = Hash::check(
+                            $data['password'],
+                            $user->getAuthPassword()
+                        );
                     } catch (\RuntimeException) {
                         throw ValidationException::withMessages([
                             'password' => 'This account needs a password reset before it can accept the invitation.',
@@ -119,29 +171,45 @@ class BarberInvitationController extends Controller
                     }
                 } else {
                     $data = $request->validate([
-                        'name' => ['required', 'string', 'max:120'],
+                        'name' => [
+                            'required',
+                            'string',
+                            'max:120',
+                        ],
                         'password' => [
-                            'bail', 'required', 'string', 'confirmed', Password::min(6),
-                            function (string $attribute, string $value, Closure $fail): void {
+                            'bail',
+                            'required',
+                            'string',
+                            'confirmed',
+                            Password::min(8),
+                            function (
+                                string $attribute,
+                                string $value,
+                                Closure $fail
+                            ): void {
                                 if (strlen($value) > 72) {
-                                    $fail('The password may not exceed 72 bytes.');
+                                    $fail(
+                                        'The password may not exceed 72 bytes.'
+                                    );
                                 }
                             },
                         ],
                     ]);
 
-                    $user = User::create(['email' => $invite->email] + $data);
-                }
-
-                if (! $user->hasVerifiedEmail()) {
-                    $user->markEmailAsVerified();
+                    $user = User::create([
+                        'email' => $invite->email,
+                    ] + $data);
                 }
 
                 if (! $shop->members()->whereKey($user->id)->exists()) {
-                    $shop->members()->attach($user->id, ['role' => 'barber']);
+                    $shop->members()->attach($user->id, [
+                        'role' => 'barber',
+                    ]);
                 }
 
-                DB::table('shop_barber_invitations')->where('id', $invite->id)->delete();
+                DB::table('shop_barber_invitations')
+                    ->where('id', $invite->id)
+                    ->delete();
             }, 3);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
@@ -154,7 +222,9 @@ class BarberInvitationController extends Controller
 
     public function accepted(): View
     {
-        return view('barber-invitation', ['accepted' => true]);
+        return view('barber-invitation', [
+            'accepted' => true,
+        ]);
     }
 
     private function pending(string $token): Builder
@@ -164,10 +234,16 @@ class BarberInvitationController extends Controller
             ->where('expires_at', '>', now());
     }
 
-    private function authorizeInvitation(Shop $shop, int $inviterId): void
-    {
+    private function authorizeInvitation(
+        Shop $shop,
+        int $inviterId
+    ): void {
         abort_unless(
-            $shop->is_active && $shop->members()->whereKey($inviterId)->wherePivot('role', 'owner')->exists(),
+            $shop->is_active
+                && $shop->members()
+                    ->whereKey($inviterId)
+                    ->wherePivot('role', 'owner')
+                    ->exists(),
             404,
         );
     }
