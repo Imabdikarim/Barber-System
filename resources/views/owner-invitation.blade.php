@@ -28,12 +28,12 @@
 
                         <label class="ma-field">
                             Password
-                            <input type="password" name="password" autocomplete="new-password" minlength="12" required>
+                            <input type="password" name="password" autocomplete="new-password" minlength="6" required>
                         </label>
 
                         <label class="ma-field">
                             Confirm password
-                            <input type="password" name="password_confirmation" autocomplete="new-password" minlength="12" required>
+                            <input type="password" name="password_confirmation" autocomplete="new-password" minlength="6" required>
                         </label>
                     @endunless
 

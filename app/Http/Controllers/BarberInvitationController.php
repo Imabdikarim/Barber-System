@@ -121,7 +121,7 @@ class BarberInvitationController extends Controller
                     $data = $request->validate([
                         'name' => ['required', 'string', 'max:120'],
                         'password' => [
-                            'bail', 'required', 'string', 'confirmed', Password::min(12),
+                            'bail', 'required', 'string', 'confirmed', Password::min(6),
                             function (string $attribute, string $value, Closure $fail): void {
                                 if (strlen($value) > 72) {
                                     $fail('The password may not exceed 72 bytes.');

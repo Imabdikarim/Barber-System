@@ -93,7 +93,7 @@ class SessionController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($account->id)],
             'current_password' => ['required', 'string', 'max:255'],
             'password' => [
-                'bail', 'nullable', 'string', 'confirmed', Password::min(12),
+                'bail', 'nullable', 'string', 'confirmed', Password::min(6),
                 function (string $attribute, string $value, Closure $fail): void {
                     if (strlen($value) > 72) {
                         $fail('The password may not exceed 72 bytes.');

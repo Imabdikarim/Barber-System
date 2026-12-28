@@ -17,6 +17,10 @@ const name = ref('');
 const slug = ref('');
 const inviteShop = ref(null);
 const inviteEmail = ref('');
+const invitePhone = ref('');
+const inviteUrl = ref('');
+const whatsappUrl = ref('');
+const copyNotice = ref('');
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 async function readResponse(response) {
@@ -49,7 +53,24 @@ async function loadShops(nextPage = 1) {
     }
 }
 
+function resetInvite() {
+    invitePhone.value = '';
+    inviteUrl.value = '';
+    whatsappUrl.value = '';
+    copyNotice.value = '';
+}
+
+async function copyInvite() {
+    try {
+        await navigator.clipboard.writeText(inviteUrl.value);
+        copyNotice.value = 'Invitation link copied.';
+    } catch {
+        copyNotice.value = 'Please select and copy the link manually.';
+    }
+}
+
 function openAddShop() {
+    resetInvite();
     inviteShop.value = null;
     name.value = '';
     slug.value = '';
@@ -59,6 +80,7 @@ function openAddShop() {
 }
 
 function openInvite(shop) {
+    resetInvite();
     inviteShop.value = shop;
     inviteEmail.value = shop.owner_invitation?.email || '';
     formError.value = '';
@@ -67,13 +89,14 @@ function openInvite(shop) {
 }
 
 async function save() {
+    if (saving.value || inviteUrl.value) return;
     saving.value = true;
     formError.value = '';
 
     const shop = inviteShop.value;
     const url = shop ? endpoint + '/' + shop.id + '/owner-invitations' : endpoint;
     const payload = shop
-        ? { email: inviteEmail.value }
+        ? { email: inviteEmail.value, phone: invitePhone.value }
         : { name: name.value, slug: slug.value || null };
 
     try {
@@ -88,8 +111,17 @@ async function save() {
         });
 
         const result = await readResponse(response);
-        dialog.value.close();
-        notice.value = shop ? result.message : result.data.name + ' was added.';
+        if (shop) {
+            if (!result.invite_url || !result.whatsapp_url) {
+                throw new Error('The server did not return the invitation links.');
+            }
+            inviteUrl.value = result.invite_url;
+            whatsappUrl.value = result.whatsapp_url;
+            notice.value = result.message;
+        } else {
+            dialog.value.close();
+            notice.value = result.data.name + ' was added.';
+        }
         await loadShops(shop ? page.value : 1);
     } catch (error) {
         formError.value = error.message;
@@ -161,7 +193,7 @@ onMounted(() => loadShops());
                                     type="button"
                                     @click="openInvite(shop)"
                                 >
-                                    {{ shop.owner_invitation ? 'Resend invite' : 'Invite owner' }}
+                                    {{ shop.owner_invitation ? 'Renew invite' : 'Invite owner' }}
                                 </button>
                                 <span v-else>—</span>
                             </td>
@@ -189,12 +221,36 @@ onMounted(() => loadShops());
             <form class="shop-form" @submit.prevent="save">
                 <h2 id="add-shop-title">{{ inviteShop ? 'Invite owner' : 'Add shop' }}</h2>
 
-                <template v-if="inviteShop">
+                <template v-if="inviteShop && inviteUrl">
+                    <div>{{ inviteShop.name }}</div>
+                    <p class="invite-help">Invitation created. Share this private link with the owner within 48 hours.</p>
+                    <label class="ma-field">
+                        <span>Invitation link</span>
+                        <input :value="inviteUrl" readonly @focus="$event.target.select()">
+                    </label>
+                    <div class="shop-actions invite-share">
+                        <a :href="whatsappUrl" target="_blank" rel="noopener noreferrer" class="whatsapp-button">
+                            Send via WhatsApp
+                        </a>
+                        <button class="shop-button" type="button" @click="copyInvite">Copy Invite Link</button>
+                    </div>
+                    <p v-if="copyNotice" class="invite-help" role="status">{{ copyNotice }}</p>
+                </template>
+
+                <template v-else-if="inviteShop">
                     <div>{{ inviteShop.name }}</div>
                     <label class="ma-field">
                         <span>Owner email</span>
-                        <input v-model.trim="inviteEmail" type="email" maxlength="255" required autofocus>
+                        <input v-model.trim="inviteEmail" type="email" maxlength="255" required autofocus :disabled="saving">
                     </label>
+                    <label class="ma-field">
+                        <span>WhatsApp number</span>
+                        <input v-model.trim="invitePhone" type="tel" maxlength="16"
+                            pattern="[+]?[1-9][0-9]{7,14}" placeholder="+25261XXXXXXX"
+                            required :disabled="saving">
+                    </label>
+                    <p class="invite-help">Include the country code, without spaces or dashes. The invitation expires after 48 hours.</p>
+                    <p v-if="inviteShop.owner_invitation" class="invite-help">Creating a new invitation replaces the previous link.</p>
                 </template>
 
                 <template v-else>
@@ -213,10 +269,10 @@ onMounted(() => loadShops());
 
                 <div class="shop-actions">
                     <button class="shop-button" type="button" :disabled="saving" @click="dialog.close()">
-                        Cancel
+                        {{ inviteUrl ? 'Done' : 'Cancel' }}
                     </button>
-                    <button class="ma-primary-button" type="submit" :disabled="saving">
-                        {{ saving ? 'Saving…' : inviteShop ? 'Send invite' : 'Create shop' }}
+                    <button v-if="!inviteUrl" class="ma-primary-button" type="submit" :disabled="saving">
+                        {{ saving ? 'Saving…' : inviteShop ? 'Generate invite' : 'Create shop' }}
                     </button>
                 </div>
             </form>
@@ -268,6 +324,22 @@ onMounted(() => loadShops());
     color: var(--ma-ink);
     cursor: pointer;
 }
+
+.invite-help { margin: 0; font-size: .85rem; color: var(--ma-muted); overflow-wrap: anywhere; }
+.invite-share { flex-wrap: wrap; justify-content: flex-start; }
+.whatsapp-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: .35rem .7rem;
+    border-radius: 8px;
+    background: #08783e;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+}
+.whatsapp-button:hover { background: #066331; }
 
 button:disabled { opacity: .55; cursor: not-allowed; }
 </style>
